@@ -1,7 +1,263 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Foun3r | Build your future</title><style>
-*{box-sizing:border-box}body{margin:0;background:#f5f6fa;color:#17213b;font:16px system-ui}header{background:#10182c;color:white;padding:20px 6%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}header strong{font-size:28px}button{background:#5145cd;color:white;border:0;border-radius:9px;padding:12px 18px;font:inherit;cursor:pointer}nav button{background:transparent;padding:8px}main{max-width:1100px;margin:auto;padding:28px 20px}.hero{background:#10182c;color:white;border-radius:24px;padding:clamp(24px,6vw,70px);margin-bottom:24px}.hero h1{font-size:clamp(36px,6vw,65px);line-height:1.04;max-width:750px;margin:18px 0}.hero p{max-width:650px;color:#cbd3e7;line-height:1.7}.tag{color:#8177ff;font-weight:700;letter-spacing:2px;font-size:12px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}.card,form{background:white;border:1px solid #e0e4ef;border-radius:16px;padding:22px;margin-bottom:16px}.card h3{margin-top:0}label{display:block;margin:12px 0 5px;font-weight:600}input,select,textarea{width:100%;padding:12px;border:1px solid #cbd1df;border-radius:8px;font:inherit}textarea{min-height:90px}small{color:#65718b}.pill{display:inline-block;background:#eeecff;color:#5145cd;padding:5px 10px;border-radius:20px;font-size:13px;margin:4px 0}footer{padding:24px;text-align:center;color:#65718b}h2{letter-spacing:-.7px}form button{margin-top:16px}.muted{color:#65718b}.notice{padding:12px;background:#fff5db;border-radius:8px;font-size:13px}</style><header><strong>foun<span style="color:#8177ff">3</span>r.</strong><nav><button onclick="go('home')">Home</button><button onclick="go('market')">Discover</button><button onclick="go('profile')">Profile</button><button onclick="go('dashboard')">Dashboard</button></nav></header><main id="app"></main><footer>FOUN3R · From graduates to founders · Local prototype</footer><script>
-const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},put=(k,v)=>localStorage.setItem(k,JSON.stringify(v)),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));let profile=get('f3profile',null),projects=get('f3projects',[]),applications=get('f3applications',[]);const app=document.getElementById('app');const notice='<p class="notice">Prototype: data stays in this browser. No shared accounts, live AI or investment transactions yet.</p>';const tokens=s=>new Set(s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean));function score(p){if(!profile)return 0;const a=tokens(profile.skills),b=[...tokens(p.skills)];return b.length?Math.round(100*b.filter(x=>a.has(x)).length/b.length):0}function go(page){if(page==='home'){app.innerHTML='<section class="hero"><div class="tag">THE FUTURE IS FOUNDED HERE</div><h1>Don’t search for employment. Create it.</h1><p>Connect with complementary talent, build a startup and negotiate ownership for your contribution.</p><button onclick="go(\'profile\')">Get started</button> <button onclick="go(\'market\')">Explore opportunities</button></section><div class="grid"><div class="card"><h3>01 / Founders</h3>Publish your idea and find the skills you need.</div><div class="card"><h3>02 / Talent</h3>Turn your qualifications into entrepreneurial opportunities.</div><div class="card"><h3>03 / Investors</h3>Explore emerging ventures. Funding features are planned.</div></div>'+notice}
-if(page==='profile'){app.innerHTML='<h2>Create your professional profile</h2>'+notice+'<form id="profileForm"><label>Name</label><input name="name" required><label>Primary role</label><select name="role"><option>Graduate / Talent</option><option>Founder</option><option>Investor</option></select><label>University / institution</label><input name="university"><label>Qualification</label><input name="degree"><label>Skills (comma separated)</label><input name="skills" required><label>Location</label><input name="location"><label>Weekly availability (hours)</label><input name="hours" type="number" min="1" max="168" required><button>Save profile</button></form>';const f=document.getElementById('profileForm');if(profile)for(const k in profile)if(f.elements[k])f.elements[k].value=profile[k];f.onsubmit=e=>{e.preventDefault();profile=Object.fromEntries(new FormData(f));put('f3profile',profile);go('dashboard')}}
-if(page==='market'){app.innerHTML='<h2>Discover startups</h2><p class="muted">Ranked by skill overlap, not an AI assessment.</p><input id="search" placeholder="Search startup, industry or skills"><div id="results" style="margin-top:18px"></div>';const render=()=>{const q=document.getElementById('search').value.toLowerCase();document.getElementById('results').innerHTML=projects.filter(p=>Object.values(p).join(' ').toLowerCase().includes(q)).sort((a,b)=>score(b)-score(a)).map(p=>'<article class="card"><span class="pill">'+esc(p.industry)+'</span><h3>'+esc(p.name)+'</h3><p>'+esc(p.description)+'</p><p><b>Seeking:</b> '+esc(p.skills)+'</p><p>Proposed equity: '+esc(p.equity)+'% · Skill overlap: '+score(p)+'%</p><small>Equity is negotiable and not guaranteed.</small><p><button onclick="apply('+p.id+')">Express interest</button></p></article>').join('')||'<div class="card">No opportunities found. Publish the first startup from your dashboard.</div>'};document.getElementById('search').oninput=render;render()}
-if(page==='dashboard'){app.innerHTML='<h2>'+ (profile?'Welcome, '+esc(profile.name):'Your dashboard')+'</h2>'+notice+'<div class="grid"><div class="card"><h3>'+projects.length+'</h3>Local startup listings</div><div class="card"><h3>'+applications.length+'</h3>Expressions of interest</div></div><button onclick="go(\'publish\')">Publish a startup</button> <button onclick="go(\'market\')">Find opportunities</button><h2>Saved interests</h2>'+applications.map(a=>'<div class="card">'+esc(a.name)+' · '+esc(a.person)+'</div>').join('')}
-if(page==='publish'){if(!profile){go('profile');return}app.innerHTML='<h2>Publish a startup opportunity</h2><form id="projectForm"><label>Startup name</label><input name="name" required><label>Industry</label><input name="industry" required><label>Business idea</label><textarea name="description" required></textarea><label>Required skills</label><input name="skills" required><label>Proposed equity (%)</label><input name="equity" type="number" min="0" max="100" required><p><small>Proposals are not legally issued shares.</small></p><button>Publish locally</button></form>';document.getElementById('projectForm').onsubmit=e=>{e.preventDefault();projects.push({...Object.fromEntries(new FormData(e.target)),id:Date.now(),owner:profile.name});put('f3projects',projects);go('market')}}window.scrollTo(0,0)}function apply(id){if(!profile){go('profile');return}const p=projects.find(x=>x.id===id);if(!p)return;if(!applications.some(a=>a.id===id&&a.person===profile.name)){applications.push({id,name:p.name,person:profile.name});put('f3applications',applications)}go('dashboard')}go('home');</script></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Found3r · Build your founding team</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#152820;--green:#215540;--muted:#52645b;--line:#dce4dc;--paper:#f6f8f3}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+header,main,footer{max-width:1120px;margin:auto;padding-inline:clamp(16px,4vw,42px)}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-block:18px}
+nav,.actions,.chips,.meta{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+a{color:inherit}nav a,.brand,.button{text-decoration:none}
+.brand{font-size:28px;letter-spacing:-1.5px;font-weight:850}.brand span{color:#397e57}
+nav a{padding:6px 10px;border-radius:8px;font-weight:650;font-size:14px}
+nav a[aria-current]{background:#dfece0}
+main{min-height:70vh;padding-block:16px 34px}
+.hero{border-radius:24px;padding:clamp(24px,6vw,72px);background:radial-gradient(ellipse at top right,#316d50,#142f24 65%);color:#fff}
+.hero p{max-width:53ch;color:#e1ebe4;font-size:clamp(16px,2vw,19px)}
+h1,h2,h3,p{margin:0 0 12px;overflow-wrap:anywhere}
+h1,h2,h3{line-height:1.12}
+h1{font-size:clamp(34px,6vw,66px);letter-spacing:-.045em;max-width:16ch}
+h2{font-size:clamp(26px,4vw,38px);letter-spacing:-.035em}
+h3{font-size:22px;letter-spacing:-.025em}
+.hero .actions{margin-top:24px}
+.button,button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:9px 16px;border-radius:9px;border:1px solid transparent;background:var(--green);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.button.secondary{background:#fff;color:var(--green);border-color:var(--line)}
+.hero .button{background:#d9f6b7;color:#183025}
+.hero .secondary{background:transparent;color:white;border-color:#7da390}
+button:disabled{background:#e9eee9;color:#52645b;cursor:default}
+:focus-visible{outline:3px solid #44925d;outline-offset:3px}
+.section{margin-top:36px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}
+.card,form,.empty{border:1px solid var(--line);background:white;border-radius:16px;padding:clamp(16px,3vw,26px)}
+.card{display:flex;align-items:flex-start;flex-direction:column;gap:9px}.card p,.card h3{margin:0}.card .actions{margin-top:auto;padding-top:6px}
+.chip{display:inline-block;padding:3px 9px;border-radius:7px;background:#eaf2e8;color:#24543c;font-size:13px;font-weight:700;overflow-wrap:anywhere;max-width:100%}
+.muted,small,footer{color:var(--muted)}.muted{max-width:66ch}
+footer{border-top:1px solid var(--line);padding-block:18px;font-size:14px}
+form{max-width:690px;display:grid;gap:14px;margin-top:20px}
+label{display:grid;gap:5px;font-weight:650}
+input,textarea,select{width:100%;min-width:0;padding:10px 12px;border:1px solid #aebeb2;border-radius:8px;background:#fff;color:var(--ink);font:inherit}
+textarea{min-height:105px;resize:vertical}
+.filters{display:flex;flex-wrap:wrap;gap:12px;margin:20px 0}
+.filters label{flex:1 1 220px}
+#status:empty{display:none}#status{margin-bottom:14px;padding:10px 14px;background:#e1eedf;border-radius:8px}
+@media(max-width:520px){header{gap:5px;padding-block:12px}nav{gap:2px}nav a{padding-inline:7px}main{padding-top:8px}}
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="#home" aria-label="Found3r home">found<span>3</span>r</a>
+  <nav aria-label="Main navigation">
+    <a href="#discover">Discover</a><a href="#publish">Post a role</a><a href="#profile">Profile</a><a href="#dashboard">Dashboard</a>
+  </nav>
+</header>
+<main><div id="status" role="status"></div><div id="app"></div></main>
+<footer>Found3r pilot · Profiles, listings and interests are saved on this browser.</footer>
+<script>
+const app = document.querySelector('#app');
+const status = document.querySelector('#status');
+
+function read(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
+  catch { return fallback; }
+}
+
+function save(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch {
+    status.textContent = 'Your browser could not save this change. Check that site storage is enabled and try again.';
+    return false;
+  }
+}
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, character => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[character]);
+}
+
+let profile = read('f3profile', null);
+let projects = read('f3projects', []);
+let interests = read('f3applications', []);
+let nextAfterProfile = '';
+let message = '';
+
+const examples = [
+  {id:'sample-fintech', name:'LedgerBridge', role:'Technical co-founder', industry:'Fintech', description:'Prototype a cash-flow tracker for independent shops. The founding team needs someone who can turn interview findings into a working web app.', skills:'JavaScript, UI design, SQL', stage:'Prototype', location:'Harare', hours:'8', equity:'12'},
+  {id:'sample-agri', name:'FarmRoute', role:'Operations co-founder', industry:'Agriculture', description:'Help growers combine produce deliveries to nearby markets. Start by designing a pilot route with farmers and transporters.', skills:'Logistics, Research, Operations', stage:'Idea', location:'Chiredzi', hours:'6', equity:'10'},
+  {id:'sample-education', name:'CampusCraft', role:'Growth co-founder', industry:'Education', description:'Recruit the first university clubs for a platform that connects students with practical industry projects.', skills:'Marketing, Partnerships, Sales', stage:'Idea', location:'Chinhoyi', hours:'5', equity:'8'}
+];
+
+const skillsOf = text => [...new Set(String(text ?? '').split(/[,\n]+/).map(skill => skill.trim().toLowerCase()).filter(Boolean))];
+const listings = () => [...projects, ...examples];
+const button = (url, title, style = '') => '<a class="button '+style+'" href="#'+url+'">'+title+'</a>';
+const saved = id => interests.some(interest => String(interest.id) === String(id));
+
+function match(project) {
+  const required = skillsOf(project.skills);
+  const available = new Set(skillsOf(profile?.skills));
+  const matched = required.filter(skill => available.has(skill));
+  return {matched, total:required.length, score:required.length ? matched.length / required.length : 0};
+}
+
+function card(project) {
+  const result = match(project);
+  const sample = examples.includes(project);
+  const meta = [project.stage, project.location, project.hours && project.hours + ' hrs/week'].filter(Boolean).map(escapeHtml).join(' · ');
+  const offer = project.equity ? escapeHtml(project.equity) + '% proposed equity' : 'Equity to discuss';
+  return '<article class="card"><div class="chips"><span class="chip">'+escapeHtml(project.industry)+'</span>'+
+    (sample ? '<span class="chip">Example listing</span>' : '')+'</div>'+
+    '<h3>'+escapeHtml(project.role || project.name)+'</h3>'+
+    (project.role ? '<p><strong>'+escapeHtml(project.name)+'</strong></p>' : '')+
+    '<p class="muted">'+meta+'</p><p>'+escapeHtml(project.description)+'</p>'+
+    '<p><strong>Skills</strong> '+escapeHtml(project.skills)+'</p><p>'+offer+'</p>'+
+    (profile && result.total ? '<small>'+result.matched.length+' of '+result.total+' skills match'+
+      (result.matched.length ? ' · '+escapeHtml(result.matched.join(', ')) : '')+'</small>' : '')+
+    '<div class="actions"><button type="button" data-interest="'+escapeHtml(project.id)+'" '+(saved(project.id) ? 'disabled' : '')+'>'+
+      (saved(project.id) ? 'Interest saved' : 'Save interest')+'</button></div></article>';
+}
+
+function go(page, feedback = '') {
+  message = feedback;
+  if (location.hash === '#'+page) render();
+  else location.hash = page;
+}
+
+function requireProfile(page) {
+  if (profile) return true;
+  nextAfterProfile = page;
+  go('profile', 'Create your profile to continue.');
+  return false;
+}
+
+function render() {
+  const page = ['discover','publish','profile','dashboard'].find(name => location.hash === '#'+name) ?? 'home';
+  document.querySelectorAll('nav a').forEach(link => {
+    link.toggleAttribute('aria-current', link.hash === '#'+page);
+    if (link.hasAttribute('aria-current')) link.setAttribute('aria-current','page');
+  });
+  status.textContent = message;
+  message = '';
+  if (page === 'home') {
+    app.innerHTML = '<section class="hero"><h1>Turn your skills into a startup.</h1><p>Find co-founders in Zimbabwe, bring complementary skills together and build a business that creates jobs.</p><div class="actions">'+button('discover','Explore co-founder roles')+button('publish','Post a role','secondary')+'</div></section>'+
+      '<section class="section"><h2>Explore founding roles</h2><div class="grid">'+examples.map(card).join('')+'</div></section>';
+  }
+  if (page === 'discover') {
+    app.innerHTML = '<h2>Discover co-founder roles</h2><p class="muted">Browse startup opportunities'+(profile ? ' ranked by how many of their required skills you have.' : ' and create a profile to see where your skills match.')+'</p>'+
+      '<div class="filters"><label>Search roles<input type="search" id="search" placeholder="Try marketing, fintech or Harare"></label><label>Stage<select id="stage"><option value="">All stages</option><option>Idea</option><option>Prototype</option><option>Early traction</option></select></label></div><div class="grid" id="results" aria-live="polite"></div>';
+    const search = app.querySelector('#search');
+    const stage = app.querySelector('#stage');
+    const show = () => {
+      const query = search.value.trim().toLowerCase();
+      const results = listings().filter(project =>
+        (!stage.value || stage.value === project.stage) &&
+        [project.name,project.role,project.skills,project.industry,project.location,project.description].join(' ').toLowerCase().includes(query)
+      ).sort((first,second) => match(second).score - match(first).score);
+      app.querySelector('#results').innerHTML = results.map(card).join('') || '<p class="empty">No roles match these filters.</p>';
+    };
+    search.addEventListener('input', show);
+    stage.addEventListener('change', show);
+    show();
+  }
+  if (page === 'profile') {
+    app.innerHTML = '<h2>Your founder profile</h2><p class="muted">Add the skills and time you can contribute to a startup.</p><form id="profile-form">'+
+      '<label>Full name<input name="name" required maxlength="90" autocomplete="name"></label>'+
+      '<label>How you want to participate<select name="role"><option>Graduate / Talent</option><option>Founder</option><option>Investor</option></select></label>'+
+      '<label>University or institution<input name="university" maxlength="100"></label>'+
+      '<label>Qualification<input name="degree" maxlength="120"></label>'+
+      '<label>Skills, separated by commas<input name="skills" required maxlength="250" placeholder="JavaScript, Research, SQL"></label>'+
+      '<label>Location<input name="location" maxlength="80" placeholder="Harare"></label>'+
+      '<label>Hours available per week<input name="hours" type="number" min="1" max="168" required></label>'+
+      '<div><button>Save profile</button></div></form>';
+    const form = app.querySelector('form');
+    for (const [key,value] of Object.entries(profile ?? {})) {
+      const input = form.elements.namedItem(key);
+      if (input) input.value = value;
+    }
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const data = fields(form);
+      if (!data.name || !skillsOf(data.skills).length) {
+        status.textContent = 'Enter your name and at least one skill.';
+        return;
+      }
+      if (!save('f3profile', data)) return;
+      profile = data;
+      const target = nextAfterProfile || 'dashboard';
+      nextAfterProfile = '';
+      go(target, 'Profile saved.');
+    });
+  }
+  if (page === 'publish') {
+    if (!requireProfile('publish')) return;
+    app.innerHTML = '<h2>Post a co-founder role</h2><p class="muted">Describe the startup and what you need from a teammate. The listing stays on this browser during the pilot.</p>'+
+      '<form id="project-form"><label>Startup name<input name="name" required maxlength="100"></label>'+
+      '<label>Co-founder role<input name="role" required maxlength="100" placeholder="Technical co-founder"></label>'+
+      '<label>Industry<input name="industry" required maxlength="70"></label>'+
+      '<label>Startup stage<select name="stage"><option>Idea</option><option>Prototype</option><option>Early traction</option></select></label>'+
+      '<label>What will this co-founder build or lead?<textarea name="description" required maxlength="1000"></textarea></label>'+
+      '<label>Required skills, separated by commas<input name="skills" required maxlength="250"></label>'+
+      '<label>Location or remote<input name="location" required maxlength="80"></label>'+
+      '<label>Expected hours per week<input name="hours" type="number" min="1" max="168" required></label>'+
+      '<label>Proposed equity percentage (optional)<input name="equity" type="number" min="0" max="100" step="0.1"></label>'+
+      '<small>Equity terms are open to negotiation. This listing records a proposal.</small><div><button>Save listing</button></div></form>';
+    const form = app.querySelector('form');
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const data = fields(form);
+      if (Object.entries(data).some(([key,value]) => key !== 'equity' && !value) || !skillsOf(data.skills).length) {
+        status.textContent = 'Complete each required field and enter at least one skill.';
+        return;
+      }
+      const updated = [{...data,id:crypto.randomUUID(),owner:profile.name}, ...projects];
+      if (!save('f3projects', updated)) return;
+      projects = updated;
+      go('discover', 'Co-founder role saved on this browser.');
+    });
+  }
+  if (page === 'dashboard') {
+    app.innerHTML = '<h2>'+ (profile ? 'Welcome, '+escapeHtml(profile.name) : 'Your dashboard')+'</h2>'+
+      '<div class="actions">'+button('publish','Post a role')+button('discover','Browse roles','secondary')+'</div>'+
+      '<section class="section"><h3>Your listings</h3><div class="grid">'+(projects.map(card).join('') || '<p class="empty">Your posted co-founder roles will appear here.</p>')+'</div></section>'+
+      '<section class="section"><h3>Saved interests</h3><div class="grid">'+(interests.map(interest => {
+        const project = listings().find(item => String(item.id) === String(interest.id));
+        return project ? card(project) : '<article class="card"><h3>'+escapeHtml(interest.name)+'</h3></article>';
+      }).join('') || '<p class="empty">Save a role to come back to it later.</p>')+'</div></section>';
+  }
+}
+
+function fields(form) {
+  return Object.fromEntries([...new FormData(form)].map(([key,value]) => [key,value.trim()]));
+}
+
+app.addEventListener('click', event => {
+  const control = event.target.closest('button[data-interest]');
+  if (!control) return;
+  const project = listings().find(item => String(item.id) === control.dataset.interest);
+  if (!project || saved(project.id)) return;
+  const returnTo = location.hash.slice(1) || 'home';
+  if (!requireProfile(returnTo)) return;
+  const updated = [...interests, {id:project.id,name:project.name,person:profile.name}];
+  if (!save('f3applications', updated)) return;
+  interests = updated;
+  for (const candidate of app.querySelectorAll('button[data-interest]')) {
+    if (candidate.dataset.interest !== String(project.id)) continue;
+    candidate.textContent = 'Interest saved';
+    candidate.disabled = true;
+  }
+  status.textContent = 'Interest saved to your dashboard.';
+});
+
+window.addEventListener('hashchange', () => {
+  render();
+  window.scrollTo(0,0);
+});
+render();
+</script>
+</body>
+</html>
