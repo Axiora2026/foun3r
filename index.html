@@ -76,8 +76,9 @@ footer{max-width:none;padding:24px max(24px,calc((100% - 1192px)/2));background:
 .account-page button:disabled{opacity:.6;cursor:wait}
 .account-page [role="status"]:empty{display:none}
 </style>
-<meta name="found3r-auth-url" content="">
-<meta name="found3r-auth-key" content="">
+<meta name="found3r-registration-open" content="false">
+<meta name="found3r-auth-url" content="https://fnakwaovxvxrvijdxajw.supabase.co">
+<meta name="found3r-auth-key" content="sb_publishable_xvsXbmTT2EOI_-rg_oJDPw_mwf4BSX9">
 </head>
 <body>
 <header class="site-header">
@@ -289,7 +290,8 @@ async function enableAccounts() {
   });
 }
 
-if (authUrl && authKey) {
+const registrationOpen = document.querySelector('[name="found3r-registration-open"]').content === 'true';
+if (registrationOpen && authUrl && authKey) {
   enableAccounts().catch(() => {
     for (const notice of document.querySelectorAll('[data-auth-unavailable]')) {
       notice.textContent = 'Account access could not load. Please refresh and try again.';
