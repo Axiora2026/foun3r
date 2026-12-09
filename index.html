@@ -68,7 +68,16 @@ footer{max-width:none;padding:24px max(24px,calc((100% - 1192px)/2));background:
 [hidden]{display:none!important}
 @media(max-width:760px){.hero-layout,.origin-layout{grid-template-columns:1fr}.audience-grid,.steps-grid{grid-template-columns:1fr}.site-header{gap:10px}.site-header nav{order:3;width:100%}}
 @media(max-width:380px){.wrap{width:calc(100% - 32px)}.site-header{padding-inline:16px}.account-nav{gap:8px}.account-nav .button{padding-inline:9px}.startup-preview li{grid-template-columns:30px 1fr}.startup-preview li>small{grid-column:2}.skill-mark{width:30px;height:30px}}
+
+.account-form{display:grid;gap:16px;max-width:420px;margin-block:20px}
+.account-form label{display:grid;gap:6px;font-weight:700}
+.account-form input{width:100%;padding:12px;border:1px solid #789082;border-radius:8px;font:inherit;background:#fff}
+.account-page button{justify-self:start;border:0;font:inherit;font-weight:700;cursor:pointer}
+.account-page button:disabled{opacity:.6;cursor:wait}
+.account-page [role="status"]:empty{display:none}
 </style>
+<meta name="found3r-auth-url" content="">
+<meta name="found3r-auth-key" content="">
 </head>
 <body>
 <header class="site-header">
@@ -130,22 +139,46 @@ footer{max-width:none;padding:24px max(24px,calc((100% - 1192px)/2));background:
   </div>
   <section class="wrap account-page" id="signup" hidden tabindex="-1">
     <h1>Create an account</h1>
-    <p>Registration opens when Found3r launches.</p>
-    <a class="button secondary" href="#home">Back to Found3r</a>
+    <p data-auth-unavailable>Account access is currently unavailable.</p>
+    <form class="account-form" method="post" hidden>
+      <label>Email address<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+      <label>Password<input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="72" required></label>
+      <small>Use at least 8 characters.</small>
+      <button class="button" type="submit">Create account</button>
+    </form>
+    <p role="status"></p>
+    <p>Already have an account? <a href="#login">Log in</a></p>
   </section>
   <section class="wrap account-page" id="login" hidden tabindex="-1">
     <h1>Log in to Found3r</h1>
-    <p>Log in will be available when Found3r opens registration.</p>
-    <a class="button secondary" href="#home">Back to Found3r</a>
+    <p data-auth-unavailable>Account access is currently unavailable.</p>
+    <form class="account-form" method="post" hidden>
+      <label>Email address<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" maxlength="72" required></label>
+      
+      <button class="button" type="submit">Log in</button>
+    </form>
+    <p role="status"></p>
+    <p>New to Found3r? <a href="#signup">Create an account</a></p>
+  </section>
+  <section class="wrap account-page" id="account" hidden tabindex="-1">
+    <h1>Your Found3r account</h1>
+    <p data-account-email>Log in to view your account.</p>
+    <button class="button" type="button" data-sign-out hidden>Log out</button>
+    <p role="status"></p>
   </section>
 </main>
 <footer><strong>Found3r</strong> · Built for Zimbabwe’s next generation of founders.</footer>
-<script>
+<script type="module">
 const landing = document.querySelector('.landing');
 const accountPages = [...document.querySelectorAll('.account-page')];
 
+let currentUser = null;
+
 function showPage() {
-  const active = accountPages.find(page => '#' + page.id === location.hash);
+  const requestedPage = accountPages.find(page => '#' + page.id === location.hash);
+  const account = document.querySelector('#account');
+  const active = requestedPage && currentUser ? account : requestedPage;
   landing.hidden = Boolean(active);
   accountPages.forEach(page => { page.hidden = page !== active; });
   if (active) {
@@ -160,6 +193,109 @@ function showPage() {
 
 window.addEventListener('hashchange', showPage);
 showPage();
+
+const authUrl = document.querySelector('[name="found3r-auth-url"]').content;
+const authKey = document.querySelector('[name="found3r-auth-key"]').content;
+
+async function enableAccounts() {
+  const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm');
+  const client = createClient(authUrl, authKey, {auth: {storageKey: 'found3r-auth'}});
+  const account = document.querySelector('#account');
+  const accountEmail = account.querySelector('[data-account-email]');
+  const signOut = account.querySelector('[data-sign-out]');
+  const accountStatus = account.querySelector('[role="status"]');
+  const loginLink = document.querySelector('.account-nav a[href="#login"]');
+  const signupLink = document.querySelector('.account-nav a[href="#signup"]');
+
+  function updateSession(user) {
+    currentUser = user;
+    accountEmail.textContent = user ? 'Signed in as ' + user.email : 'Log in to view your account.';
+    signOut.hidden = !user;
+    loginLink.textContent = user ? 'My account' : 'Log in';
+    loginLink.href = user ? '#account' : '#login';
+    signupLink.hidden = Boolean(user);
+    if (location.hash === '#account') showPage();
+  }
+
+  client.auth.onAuthStateChange((event, session) => {
+    updateSession(session?.user ?? null);
+    if (session && new URLSearchParams(location.search).has('confirmed')) {
+      history.replaceState(null, '', location.pathname + '#account');
+      showPage();
+    } else if (event === 'SIGNED_IN' && ['#signup','#login'].includes(location.hash)) {
+      location.hash = 'account';
+    }
+  });
+
+  for (const form of document.querySelectorAll('.account-form')) {
+    const section = form.closest('section');
+    const status = section.querySelector('[role="status"]');
+    const submit = form.querySelector('button');
+    const isSignup = section.id === 'signup';
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (submit.disabled) return;
+      const values = new FormData(form);
+      const email = values.get('email').trim();
+      const password = values.get('password');
+      status.textContent = '';
+      if (new TextEncoder().encode(password).length > 72) {
+        status.textContent = 'Use a shorter password.';
+        return;
+      }
+      submit.disabled = true;
+      try {
+        const {data, error} = isSignup
+          ? await client.auth.signUp({email, password, options: {emailRedirectTo: new URL(location.pathname + '?confirmed=1', location.origin).href}})
+          : await client.auth.signInWithPassword({email, password});
+        if (error) {
+          status.textContent = error.code === 'email_not_confirmed'
+            ? 'Check your inbox and confirm your email before logging in.'
+            : error.code === 'over_email_send_rate_limit'
+              ? 'Please wait a few minutes before trying again.'
+              : isSignup ? 'We could not create your account. Check your details and try again.'
+                : 'We could not log you in. Check your email and password and try again.';
+          return;
+        }
+        form.reset();
+        if (data.session) {
+          updateSession(data.session.user);
+          location.hash = 'account';
+        } else {
+          status.textContent = 'Check your email for a confirmation link. If you already have a confirmed account, log in.';
+        }
+      } catch {
+        status.textContent = 'Something interrupted the request. Please try again.';
+      } finally {
+        submit.disabled = false;
+      }
+    });
+    section.querySelector('[data-auth-unavailable]').hidden = true;
+    form.hidden = false;
+  }
+
+  signOut.addEventListener('click', async () => {
+    signOut.disabled = true;
+    accountStatus.textContent = '';
+    try {
+      const {error} = await client.auth.signOut({scope: 'local'});
+      if (error) throw error;
+      location.hash = 'home';
+    } catch {
+      accountStatus.textContent = 'We could not log you out. Please try again.';
+    } finally {
+      signOut.disabled = false;
+    }
+  });
+}
+
+if (authUrl && authKey) {
+  enableAccounts().catch(() => {
+    for (const notice of document.querySelectorAll('[data-auth-unavailable]')) {
+      notice.textContent = 'Account access could not load. Please refresh and try again.';
+    }
+  });
+}
 </script>
 </body>
 </html>
